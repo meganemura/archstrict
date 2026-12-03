@@ -43,6 +43,7 @@ import {
 import { compileGlob } from "../config/classify.js";
 import { SCHEMA_VERSION } from "../config/config.js";
 import { childDirectoryAdvice, childDirectoryCounts, dominantByFiles } from "./map-shape.js";
+import { projectImportExtension, type ImportExtension } from "./import-style.js";
 import { ReportError } from "../report-error.js";
 import { loadConfig } from "./check.js";
 
@@ -258,6 +259,11 @@ function configText(
   exclude: readonly string[],
   noiseDirs: readonly string[],
   testFileExcludes: readonly TestFileExclude[],
+  // The extension this project's own relative imports use. The config is a
+  // file in the project, read and edited beside its own source, so its one
+  // import follows that style instead of a style the project's own tsconfig
+  // may not even allow.
+  importExtension: ImportExtension,
 ): string {
   const lines: string[] = [];
   if (containerGroups.length > 0) {
@@ -283,7 +289,7 @@ function configText(
       ? `\n  // - colocated test files, found on disk (${testFileExcludes.map((t) => t.label).join(", ")}).\n  //   A test file imports across modules as a fixture; boundary rules read production code.\n  //   Remove both matching entries below (root and nested form) if that file must stay analyzed.`
       : "";
 
-  return `import type { Config } from "./archstrict.types.js";
+  return `import type { Config } from "./archstrict.types${importExtension}";
 
 // Public surface: other modules may import a directory module only through
 // its own surface file (named by \`surface\` below), or through the files its own
@@ -618,7 +624,19 @@ export async function init(projectRoot: string, rawDir?: string): Promise<InitRe
   }
 
   const { opened, rootLabel, noiseDirs, testFileExcludes, exclude, containerGroups, topGroups } = freshRun(projectRoot, dir);
-  writeFileSync(configPath, configText(opened, containerGroups, topGroups, exclude, noiseDirs, testFileExcludes));
+  const analyzedFiles = [...containerGroups, ...topGroups].flatMap((g) => g.rels);
+  writeFileSync(
+    configPath,
+    configText(
+      opened,
+      containerGroups,
+      topGroups,
+      exclude,
+      noiseDirs,
+      testFileExcludes,
+      projectImportExtension(projectRoot, analyzedFiles),
+    ),
+  );
   const config = await loadConfig(configPath, undefined, DO_INIT);
   const moduleNames = [...new Set((config.declaredModules ?? []).map((m: DeclaredModule) => m.name))].sort();
   writeFileSync(generatedPath, generatedFileContents(moduleNames));

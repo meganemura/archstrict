@@ -11,6 +11,7 @@ import { ReportError } from "../report-error.js";
 import { loadConfig, runRules, applyTodo, filterToFile } from "./check.js";
 import { resolveWriteTarget, writeTarget } from "./agents.js";
 import { createConfigLocator } from "../config/config-pointer.js";
+import { specifierExtension, type ImportExtension } from "./import-style.js";
 
 export type FixResult = {
   fixed: { path: string; lines: string[] }[];
@@ -24,7 +25,7 @@ export type FixResult = {
   notes?: string[];
 };
 
-type ImportStyle = { extension: ".ts" | ".js" | ""; quote: "'" | '"'; insertAt: number | undefined };
+type ImportStyle = { extension: ImportExtension; quote: "'" | '"'; insertAt: number | undefined };
 
 // The new lines are read beside the file's own imports, so they follow that file's relative specifier
 // extension and quote, and sit after its last import or re-export instead of below the code.
@@ -38,8 +39,11 @@ function importStyleOf(path: string, text: string): ImportStyle {
     const specifier = statement.moduleSpecifier;
     if (seenRelative || specifier === undefined || !ts.isStringLiteral(specifier) || !specifier.text.startsWith(".")) continue;
     seenRelative = true;
-    const extension = /\.ts$/.test(specifier.text) ? ".ts" : /\.js$/.test(specifier.text) ? ".js" : "";
-    style = { ...style, extension, quote: text.charAt(specifier.getStart(source)) === "'" ? "'" : '"' };
+    style = {
+      ...style,
+      extension: specifierExtension(specifier.text),
+      quote: text.charAt(specifier.getStart(source)) === "'" ? "'" : '"',
+    };
   }
   return style;
 }

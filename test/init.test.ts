@@ -62,6 +62,34 @@ describe("init", () => {
     });
   });
 
+  // The config is read and edited beside the project's own source, so the
+  // one relative import it carries follows that source. A project on
+  // `allowImportingTsExtensions` used to get the one specifier in a style
+  // it writes nowhere else, and corrected it by hand.
+  test.each([
+    ["../b/index.ts", './archstrict.types.ts"'],
+    ["../b/index.js", './archstrict.types.js"'],
+    ["../b/index", './archstrict.types"'],
+  ])("copies the project's own relative import extension (%s)", async (specifier, expected) => {
+    const { root, put } = scratchProject("archstrict-init-extension-");
+    try {
+      put("tsconfig.json", "{}");
+      put("src/b/index.ts", "export const b = 1;\n");
+      put("src/a/index.ts", `import { b } from "${specifier}";\nexport const a = b;\n`);
+      const result = await init(root);
+      expect(readFileSync(result.configPath, "utf8").split("\n")[0]).toBe(`import type { Config } from "${expected};`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("falls back to .js when the project has no relative import of its own", async () => {
+    await withTempProject(["app"], async (root) => {
+      const result = await init(root);
+      expect(readFileSync(result.configPath, "utf8")).toContain('from "./archstrict.types.js"');
+    });
+  });
+
   test("is idempotent: a second run does not overwrite a hand-edited config", async () => {
     await withTempProject(["app"], async (root) => {
       await init(root);
