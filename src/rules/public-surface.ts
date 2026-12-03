@@ -52,6 +52,15 @@ export type Violation = {
 
 const BECAUSE = "a module's public surface is its only public surface; everything else is private";
 
+// A module whose config named no surface at all (`surface: []`, or a
+// project-wide `surface: []` it inherits). Distinct from a module that
+// named one and whose file is absent: the first is a module declared
+// private, the second a surface file to add. Exported because `check`
+// reports the two counts apart, for the same reason.
+export function declaresNoSurface(module: Pick<Module, "surfaceName">): boolean {
+  return Array.isArray(module.surfaceName) && module.surfaceName.length === 0;
+}
+
 // A friend exception (ArchUnit's term): the target file is public to
 // exactly the importers `from` matches, private to everyone else - unlike
 // `surface`, which is public to every importer equally. Checked only once
@@ -136,8 +145,13 @@ function violationFor(edge: Edge, targetModule: Module, relativePath: ProjectRel
   // names files, because a configured name is not a path that exists.
   const surfaceDisplay = surfaceList.join(", ");
 
-  const evidence =
-    targetModule.surfaceFiles.length === 0
+  // An empty surface list is a declaration, not an oversight: config named
+  // no file at all, so every file in the module is private and no file
+  // added to it can become the surface. Saying "has no <nothing>" left the
+  // sentence dangling and read like a missing file.
+  const evidence = declaresNoSurface(targetModule)
+    ? `'${edge.specifier}' resolved to module '${targetModule.name}', whose surface list is empty, so every file in it is private`
+    : targetModule.surfaceFiles.length === 0
       ? `'${edge.specifier}' resolved to module '${targetModule.name}', which has no ${surfaceDisplay}`
       : `'${edge.specifier}' resolved to a file inside module '${targetModule.name}' other than its ${surfaceDisplay}`;
 
@@ -181,6 +195,13 @@ function remediation(
   }
   const moduleDir = relativePath(targetModule.dir);
   const importedName = moduleRelative(moduleDir, targetRel);
+  // Adding a file never opens a module whose surface list is empty: no
+  // glob can match it. So the only two fixes are dropping the import and
+  // naming a surface, and telling the reader to add index.ts would have
+  // left the same violation in place.
+  if (declaresNoSurface(targetModule)) {
+    return `stop importing ${targetRel}, or set surface: ${JSON.stringify(importedName)} on '${targetModule.name}' in archstrict.config.ts; its surface list is empty, so adding a file opens nothing`;
+  }
   // The default surface name is a fallback here, not a file the package
   // publishes. Offer index.ts only when adding it would make the exports
   // map resolve and every analyzed file already sits in the module

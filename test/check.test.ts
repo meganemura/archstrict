@@ -585,6 +585,7 @@ describe("check", () => {
         modules: 2,
         modulesWithoutSurface: 2,
         modulesWithoutSurfaceNames: ["app", "shared"],
+        modulesDeclaredPrivateNames: [],
         edges: 1,
         outsideFiles: 0,
         nonTsSourceFiles: 0,

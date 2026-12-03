@@ -12,7 +12,7 @@ import { buildModuleGraphForRules, globResolutionDir, type ModuleGraph, type Bui
 import { childDirectoryCounts, dominantBypassModule, dominantBypassSentence } from "./map-shape.js";
 import { assertConfigKeysKnown, assertEdgesShapeValid, assertGlobsSupported, assertSchemaVersion, describeShape, type Config } from "../config/config.js";
 import { ReportError } from "../report-error.js";
-import { checkPublicSurfaceBypass, type Violation as PublicSurfaceViolation } from "../rules/public-surface.js";
+import { checkPublicSurfaceBypass, declaresNoSurface, type Violation as PublicSurfaceViolation } from "../rules/public-surface.js";
 import {
   checkCycles,
   checkStaleCycleExceptions,
@@ -126,6 +126,11 @@ export type CheckResult = {
   modules: number;
   modulesWithoutSurface: number; // how many modules have no public surface present — the same fact rule 1's violations imply, restated as one count
   modulesWithoutSurfaceNames: string[]; // names let text distinguish a missing surface from a bypass around an existing surface
+  // The subset of modulesWithoutSurfaceNames that declared an empty
+  // surface list: modules private on purpose, not modules whose surface
+  // file is missing. The two need different next steps, so the count line
+  // and the surface-less note tell them apart.
+  modulesDeclaredPrivateNames: string[];
   edges: number;
   outsideFiles: number;
   nonTsSourceFiles: number; // visibility count only; these files do not produce violations
@@ -599,10 +604,14 @@ export function runRules(graph: ModuleGraph, config: Config, options: RunRulesOp
   if (typeLeaks !== undefined) violations.push(...typeLeaks);
 
   const modulesWithoutSurfaceNames: string[] = [];
+  const modulesDeclaredPrivateNames: string[] = [];
   for (const m of graph.modules.values()) {
-    if (m.surfaceFiles.length === 0) modulesWithoutSurfaceNames.push(m.name);
+    if (m.surfaceFiles.length > 0) continue;
+    modulesWithoutSurfaceNames.push(m.name);
+    if (declaresNoSurface(m)) modulesDeclaredPrivateNames.push(m.name);
   }
   modulesWithoutSurfaceNames.sort();
+  modulesDeclaredPrivateNames.sort();
 
   // Every rule above either already builds only focus-matching violations
   // (the early filters just passed in), or still runs fully and returns
@@ -619,6 +628,7 @@ export function runRules(graph: ModuleGraph, config: Config, options: RunRulesOp
     modules: graph.modules.size,
     modulesWithoutSurface: modulesWithoutSurfaceNames.length,
     modulesWithoutSurfaceNames,
+    modulesDeclaredPrivateNames,
     edges: graph.crossModuleEdges.length,
     outsideFiles: graph.outsideFiles.length,
     nonTsSourceFiles: graph.nonTsSourceFileCount,
@@ -1329,8 +1339,13 @@ function dominantModuleLines(result: CheckResult): string[] {
   ];
 }
 
+// Only a module whose surface file is missing counts here. A module
+// declared private carries the same bypasses, but naming a surface for it
+// is the opposite of what its config asked for, so it must not pull the
+// note or the recommend footer that offers exactly that.
 function surfaceLessBypassCounts(result: CheckResult): { missingCount: number; bypasses: number } {
-  const missing = new Set(result.modulesWithoutSurfaceNames);
+  const declaredPrivate = new Set(result.modulesDeclaredPrivateNames);
+  const missing = new Set(result.modulesWithoutSurfaceNames.filter((name) => !declaredPrivate.has(name)));
   const bypasses = result.violations.filter((violation) => violation.rule === "public-surface-bypass");
   const missingCount = bypasses.filter((violation) =>
     "todoModule" in violation && violation.todoModule !== undefined && missing.has(violation.todoModule)).length;
@@ -1680,7 +1695,12 @@ export function formatText(result: CheckResult): string {
   // 0 could otherwise look like an omission rather than a checked fact,
   // so it is always printed, even when it's 0.
   lines.push(`modules: ${result.modules}`);
-  lines.push(`modules without a public surface: ${result.modulesWithoutSurface}`);
+  const declaredPrivate = result.modulesDeclaredPrivateNames.length;
+  lines.push(
+    `modules without a public surface: ${result.modulesWithoutSurface}${
+      declaredPrivate > 0 ? ` (${declaredPrivate} declared private, with an empty surface list)` : ""
+    }`,
+  );
   lines.push(`edges: ${result.edges}`);
   lines.push(`not covered by any declared module: ${result.outsideFiles}`);
   if (result.nonTsSourceFiles > 0) {

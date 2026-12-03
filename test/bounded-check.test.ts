@@ -64,11 +64,16 @@ function groupableViolation(rule: string, moduleName: string | undefined): AnyVi
   } as AnyViolation;
 }
 
-function result(violations: AnyViolation[], modulesWithoutSurfaceNames: string[] = []): CheckResult {
+function result(
+  violations: AnyViolation[],
+  modulesWithoutSurfaceNames: string[] = [],
+  modulesDeclaredPrivateNames: string[] = [],
+): CheckResult {
   return {
     modules: new Set(violations.flatMap((item) => "todoModule" in item ? [item.todoModule] : [])).size,
     modulesWithoutSurface: modulesWithoutSurfaceNames.length,
     modulesWithoutSurfaceNames,
+    modulesDeclaredPrivateNames,
     edges: violations.length,
     outsideFiles: 0,
     nonTsSourceFiles: 0,
@@ -218,6 +223,22 @@ describe("bounded check text", () => {
       "do: archstrict recommend --json # read surfaceProposals for a ranked surface per module, from its own real importers",
       "",
     ].join("\n"));
+  });
+
+  // A module declared private (an empty surface list) and a module whose
+  // named surface file is absent read apart: the count line breaks them
+  // down, and the note that offers a ranked surface counts only the second,
+  // since naming a surface undoes what the first one's config asked for.
+  test("tells a declared-private module from a missing surface file", () => {
+    const violations = Array.from({ length: 21 }, () => violation("quiet"));
+    const text = formatText(result(violations, ["quiet", "forgot"], ["quiet"]));
+    expect(text).toContain("modules without a public surface: 2 (1 declared private, with an empty surface list)");
+    expect(text).not.toContain("note: 21 of 21 public-surface-bypass violations");
+    expect(text).not.toContain("surfaceProposals");
+
+    const forgotten = formatText(result(violations.map(() => violation("forgot")), ["quiet", "forgot"], ["quiet"]));
+    expect(forgotten).toContain("note: 21 of 21 public-surface-bypass violations target modules without a public surface");
+    expect(forgotten).toContain("surfaceProposals");
   });
 
   test("generated violations group exactly once each, stay within the line cap as text, and print only parseable do: commands", () => {

@@ -88,6 +88,30 @@ describe("checkPublicSurfaceBypass", () => {
     expect(gadgetViolation?.do).not.toContain("entry.ts");
   });
 
+  // A module declared private, not one whose surface file went missing.
+  // Adding a file cannot open it, so the evidence says the list is empty
+  // and the do offers only the two fixes that work.
+  test("an empty surface list reads as a declaration, and its do never offers a file to add", () => {
+    const graph = buildModuleGraph({
+      projectRoot: FIXTURE,
+      declaredModules: [
+        { name: "a", glob: "src/a/**", surface: "public.ts" },
+        { name: "b", glob: "src/b/**", surface: [] },
+        { name: "c", glob: "src/c/**", surface: "public.ts" },
+      ],
+    });
+    expect(graph.unresolvedSpecifierCount).toBe(0);
+    expect(graph.modules.get("b")?.surfaceFiles).toEqual([]);
+
+    const gadgetViolation = checkPublicSurfaceBypass(graph).find((v) => v.evidence.includes("'../b/module.ts'"));
+    expect(gadgetViolation?.evidence).toBe(
+      "'../b/module.ts' resolved to module 'b', whose surface list is empty, so every file in it is private",
+    );
+    expect(gadgetViolation?.do).toBe(
+      "stop importing src/b/module.ts, or set surface: \"module.ts\" on 'b' in archstrict.config.ts; its surface list is empty, so adding a file opens nothing",
+    );
+  });
+
   test("a file-rooted module whose surface file exists sends the importer to that file", () => {
     const root = mkdtempSync(join(tmpdir(), "archstrict-file-module-bypass-"));
     try {
