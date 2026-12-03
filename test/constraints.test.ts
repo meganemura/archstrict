@@ -507,9 +507,9 @@ describe("checkOrder", () => {
     });
   });
 
-  // rules.md documents both texts. The do sends the reader to the sequence
-  // in archstrict.config.ts, which lists each value without its namespace.
-  test("an order violation's evidence names both tags and the whole sequence, and its do names the source's value as the sequence lists it", () => {
+  // rules.md documents both texts. The do names every value this file may
+  // depend on, so a reader fixes the import rather than the sequence.
+  test("an order violation's evidence names both tags and the whole sequence, and its do names every value the source may depend on", () => {
     const cfg: Config = {
       configPath: "<test>",
       because: "test config",
@@ -534,7 +534,7 @@ describe("checkOrder", () => {
       column: 5,
       evidence: "'./b.js' reaches 'layer:runtime' from 'layer:service' (layer sequence: core -> service -> runtime)",
       because: "dependencies flow toward core",
-      do: "move this edge to depend only on 'layer' values at or before 'service' in archstrict.config.ts's sequence, or restructure the code so it does",
+      do: "remove this import, or move what it needs: a 'layer:service' file may depend on 'layer' values core, service, never 'runtime'",
       todoModule: "m",
     }]);
   });

@@ -398,7 +398,13 @@ function computeOrder(
         column: edge.fromPosition.column,
         evidence: `'${edge.specifier}' reaches '${targetLayer}' from '${sourceLayer}' (${rule.tagNamespace} sequence: ${sequence.join(" -> ")})`,
         because: rule.because,
-        do: `move this edge to depend only on '${rule.tagNamespace}' values at or before '${sourceLayer.slice(namespacePrefix.length)}' in archstrict.config.ts's sequence, or restructure the code so it does`,
+        // Names what this file may depend on, and leads with removing the
+        // import. Naming the sequence position instead ("values at or
+        // before 'x' in archstrict.config.ts's sequence") read as an
+        // instruction to edit the sequence, which is the one fix that
+        // makes the rule agree with the code instead of the other way
+        // round.
+        do: `remove this import, or move what it needs: a '${sourceLayer}' file may depend on '${rule.tagNamespace}' values ${sequence.slice(0, sourceIndex + 1).join(", ")}, never '${targetLayer.slice(namespacePrefix.length)}'`,
         todoModule: edge.fromModule,
       }, [{ pointer: `edges.order[${i}].sequence`, role: "fired" }]));
     });

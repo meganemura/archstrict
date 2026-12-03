@@ -138,7 +138,7 @@ A node builtin also carries a second, shared `pkg:node` tag alongside its own ba
 
 - because: whatever the `order` entry's own `because` gives (mandatory)
 - evidence: `'<specifier>' reaches '<target layer>' from '<source layer>' (<namespace> sequence: <a> -> <b> -> ...)`
-- do: `move this edge to depend only on '<namespace>' values at or before '<source layer>' in archstrict.config.ts's sequence, or restructure the code so it does`
+- do: `remove this import, or move what it needs: a '<source tag>' file may depend on '<namespace>' values <every value up to the source's own>, never '<target value>'`. The `do:` names what the importing file may depend on, not a position in `sequence`: editing the sequence makes the rule agree with the code, which is the one fix a violation never asks for.
 - `todoModule`: the edge's own source module
 
 **`point`** (`rule: "point-rule"`): an explicit forbidden `from -> to` edge, each side either a glob (matched against the real project-relative path; never matches an external target) or a tag predicate - `from` may be `{ tags, exclude? }` (every listed tag must be present, and if `exclude` is given, none of its tags may all be present at once), but `to` is `{ tags }` only, with no `exclude` of its own. The narrowest, most explicit of the three shapes - a specific pair a broader `allowDeny`/`order` rule doesn't already cover.
