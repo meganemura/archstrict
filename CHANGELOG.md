@@ -3,6 +3,16 @@
 The format follows Keep a Changelog, and the versions follow SemVer. Before 1.0, a minor version
 may change commands, flags, config, or output shape. The version entry will describe each change.
 
+## Unreleased
+
+### Fixed
+
+- `init` writes the config's own `import type { Config }` line in the extension this project's own relative imports use: `./archstrict.types.ts` where the project writes `.ts` specifiers, `./archstrict.types` where its relative specifiers carry no extension, and `./archstrict.types.js` otherwise. Before, it always wrote `.js`, so a project on `allowImportingTsExtensions` corrected the one line by hand. `fix` already read the same evidence per file; both now read it in one place.
+- A `tag-order` violation's `do` names what the importing file may depend on: `remove this import, or move what it needs: a 'layer:core' file may depend on 'layer' values core, never 'app'`. Before, it named a position in `sequence`, which read as an instruction to edit the sequence, the one fix that makes the rule agree with the code instead of the other way round.
+- A module declared private with `surface: []` reads apart from a module whose named surface file is absent. Its bypass evidence says the surface list is empty and every file in it is private, instead of trailing off after "which has no". Its `do` offers the two fixes that work, dropping the import or naming a surface, and no longer says to add `index.ts`, which cannot become a surface no glob names. `check`'s count line adds the breakdown, `modules without a public surface: 2 (1 declared private, with an empty surface list)`, `modulesDeclaredPrivateNames` on the JSON result names them, and the note that offers a ranked surface counts only the modules that named a surface whose file is absent.
+- `skills/archstrict/references/prove-rules.md` says that `simulate` exits 1 whenever `added` is not empty, which is what a passing positive control produces, so a script that spawns it through a helper that throws on a nonzero exit, such as `execFileSync`, throws on the first control that works. It also says to assert a positive control on a name (`todoModule`, `config.value`) beside the `config.pointer`, because a pointer's index moves when a config entry is added above it.
+- `skills/archstrict/references/rules.md` says that `guard: true` reads the same on an `allow` list as on a `deny` list, `allow: []` over `pkg` included, which is the shape that bans every package at once.
+
 ## 0.7.0 (2026-10-29)
 
 ### Breaking

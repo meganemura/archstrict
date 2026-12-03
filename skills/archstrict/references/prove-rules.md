@@ -13,6 +13,19 @@ For each changed rule:
 
 A rule with `guard: true` evaluates zero edges while the code is clean, so this control is the only evidence that it fires.
 
+## A control that fires exits 1
+
+`simulate` exits 1 whenever `added` is not empty, which is exactly what a passing positive control produces. Read the JSON, not the exit status. A script that spawns the command through a helper that throws on a nonzero exit, such as Node's `execFileSync`, throws on the first control that works: catch that error and read its `stdout`, or spawn with a helper that returns the status instead.
+
+## Assert on a name, not an index
+
+A `config.pointer` carries the position a value sits at, so `declaredModules[16]` and `edges.allowDeny[0].deny[0]` both move when an entry is added or removed above them. A control that must survive the next config edit asserts the rule id plus a name:
+
+- For `public-surface-bypass`, the violation's `todoModule` is the module whose surface was bypassed, and `config.value.name` is the same name read from the config entry itself.
+- For an `edges` rule, `config.value` is the value the pointer names (the `sequence` object, the `allow` list), so a control can compare that value instead of its index.
+
+Keep the pointer assertion as well when the control is pinned to one config entry on purpose. It is the one assertion that catches a rule firing from a different entry than the one the change set meant to exercise.
+
 The examples below use modules named `app`, `domain`, `ui`, and `core`.
 Their surfaces are `index.ts`.
 The config classifies files with `role:app`, `role:domain`, and the `layer:core`, `layer:domain`, and `layer:ui` values.
@@ -55,6 +68,6 @@ This proposal reaches past the `domain` module's configured `index.ts` surface:
 printf '%s\n' '{"changes":[{"path":"src/app/surface-proof.ts","content":"import { hidden } from \"../domain/internal.js\"; export const proof = hidden;\n"}]}' | archstrict simulate --json
 ```
 
-Confirm that `added` contains `rule: "public-surface-bypass"` and `config.pointer: "declaredModules[1]"`.
+Confirm that `added` contains `rule: "public-surface-bypass"` with `todoModule: "domain"`, and `config.pointer: "declaredModules[1]"` while `domain` stays the second entry.
 
 Delete no files after these commands: simulation keeps every proposal in memory.
