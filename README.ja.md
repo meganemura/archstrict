@@ -4,7 +4,10 @@
 
 [![npm version](https://img.shields.io/npm/v/archstrict?logo=npm)](https://www.npmjs.com/package/archstrict)
 
-archstrict は TypeScript の module 境界を検査する。ArchUnit(Java)や archspec(Ruby)と同じ考え方に立つ。config で各 module を宣言する。module は 1 個の directory であり、glob が 1 個の file を指すときはその file である。module は codebase の他の部分に対して public-surface file を 1 個だけ見せ、その file が export しないものは private である。
+archstrict は、Java の ArchUnit や Ruby の archspec と同じ考え方で、TypeScript のモジュール境界を検査する。
+各モジュールは設定ファイルで宣言する。
+通常はディレクトリ単位だが、glob が単一のファイルを指す場合はそのファイルがモジュールになる。
+各モジュールは外部に公開するファイルを 1 つだけ持ち、そこからエクスポートしていないものはすべて非公開となる。
 
 tsc と型チェッカーが見るのは型であり、ESLint が見るのは style である。archstrict が見るのは境界である。その public surface を越えて module の内部へ届く import は violation になる。
 
