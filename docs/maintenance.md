@@ -17,10 +17,10 @@ the mutator still runs, and the throw aborts the run before any mutant is tested
 ## Node.js
 
 archstrict analyzes with `typescript` pinned at `6.0.3`. CI (`.github/workflows/ci.yml`) runs the
-`test` job and the `windows-paths` job on Node.js 22, and it probes typescript 7 (`ci:ts7-probe`)
+`test` job and the `windows-paths` job on Node.js 24, and it probes typescript 7 (`ci:ts7-probe`)
 without changing the pinned dependency. The publish workflow (`.github/workflows/publish.yml`)
 requires Node.js 24.10 and npm 11.5.1 or newer before it runs `npm publish`. `package.json` sets
-`engines.node` to `>=22`.
+`engines.node` to `>=24`.
 
 ## Add a rule or a verb
 
