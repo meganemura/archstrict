@@ -5,6 +5,10 @@ may change commands, flags, config, or output shape. The version entry will desc
 
 ## Unreleased
 
+### Breaking
+
+- Node.js 24 or newer is required (`engines.node` is `>=24`). Node.js 22 is in maintenance. Migration: move to Node.js 24 or 26.
+
 ### Fixed
 
 - `init` writes the config's own `import type { Config }` line in the extension this project's own relative imports use: `./archstrict.types.ts` where the project writes `.ts` specifiers, `./archstrict.types` where its relative specifiers carry no extension, and `./archstrict.types.js` otherwise. Before, it always wrote `.js`, so a project on `allowImportingTsExtensions` corrected the one line by hand. `fix` already read the same evidence per file; both now read it in one place.

@@ -14,7 +14,7 @@ Every host starts with the npm package in the project:
 npm install -D archstrict
 ```
 
-Requires Node.js 22 or newer.
+Requires Node.js 24 or newer.
 
 This puts a real `archstrict` binary at `node_modules/.bin/archstrict`. The edit hooks and CI run this binary, and the MCP server loads the same installed package.
 

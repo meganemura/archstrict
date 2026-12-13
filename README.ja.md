@@ -19,7 +19,7 @@ tsc と型チェッカーが見るのは型であり、ESLint が見るのは st
 npm install -D archstrict
 ```
 
-Node.js 22 以降が要る。
+Node.js 24 以降が要る。
 
 これで、プロジェクトの `node_modules/.bin/archstrict` に実体の `archstrict` binary が置かれる。編集 hook と CI はこの binary を実行し、MCP server は同じ導入済みの package を読み込む。
 
